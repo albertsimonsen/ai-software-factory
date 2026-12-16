@@ -11,12 +11,30 @@
       <h1>Todo App</h1>
       <div class="entry">
         <input type="text" aria-label="New task" placeholder="Enter a new task">
-        <button type="button" disabled>Add</button>
+        <button type="button">Add</button>
       </div>
       <section aria-labelledby="tasks">
         <h2 id="tasks">Tasks</h2>
         <p>No tasks yet</p>
+        <ul hidden></ul>
       </section>
     </main>
+    <script>
+      const input = document.querySelector(".entry input");
+      const list = document.querySelector("section ul");
+      const emptyState = document.querySelector("section p");
+
+      document.querySelector(".entry button").addEventListener("click", () => {
+        const task = input.value.trim();
+        if (!task) return;
+
+        const item = document.createElement("li");
+        item.textContent = task;
+        list.append(item);
+        emptyState.hidden = true;
+        list.hidden = false;
+        input.value = "";
+      });
+    </script>
   </body>
 </html>
