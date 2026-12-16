@@ -29,7 +29,13 @@
         if (!task) return;
 
         const item = document.createElement("li");
-        item.textContent = task;
+        const label = document.createElement("label");
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        const text = document.createElement("span");
+        text.textContent = task;
+        label.append(checkbox, text);
+        item.append(label);
         list.append(item);
         emptyState.hidden = true;
         list.hidden = false;

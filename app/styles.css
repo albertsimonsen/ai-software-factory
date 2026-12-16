@@ -29,13 +29,13 @@ h1 {
   gap: 0.75rem;
 }
 
-input, button {
+.entry input, button {
   font: inherit;
   padding: 0.75rem;
   border-radius: 0.5rem;
 }
 
-input {
+.entry input {
   flex: 1;
   min-width: 0;
   color: inherit;
@@ -45,6 +45,18 @@ input {
 input:focus {
   outline: 2px solid #255ab5;
   outline-offset: 2px;
+}
+
+li label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+li input:checked + span {
+  color: #53647c;
+  text-decoration: line-through;
 }
 
 button {
