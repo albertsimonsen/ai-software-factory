@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "summary", "question", "test_results"],
+  "properties": {
+    "status": {"type": "string", "enum": ["DONE", "QUESTION", "STUCK"]},
+    "summary": {"type": "string"},
+    "question": {"type": "string"},
+    "test_results": {"type": "string"}
+  }
+}
