@@ -1,0 +1,389 @@
+{
+  "name": "02 - Start Task",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a73db8d7-6b91-4f87-8e57-f47ce3f6e8d6",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "fbf28e09-088e-42a2-819a-5cc53929d13a",
+              "leftValue": "={{ $json.labels.some(label => label.name === \"Approved\") }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "5800b759-12b6-4995-9c9f-6d651294c1a9",
+              "leftValue": "={{ !$json.pull_request }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "f38a4556-ed80-4658-9b7f-d6632f747075",
+              "leftValue": "={{ $json.user.login === \"albertsimonsen\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        880,
+        0
+      ],
+      "id": "1b7fc23f-a37c-42ab-96f4-508dbb44a21a",
+      "name": "Filter Approved"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "=json",
+        "bodyParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "jsonBody": "={{ {\n  labels: [\n    ...$json.labels\n      .map(label => label.name)\n      .filter(name => name !== \"Approved\"),\n    \"Building\"\n  ]\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "0b300dc3-0e9d-4ce1-b6e4-55d1d42ba7b4",
+      "name": "Set Building",
+      "credentials": {
+        "githubApi": {
+          "id": "PLpjRoMkjdPTa7Rt",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/albertsimonsen/ai-software-factory/issues",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "state",
+              "value": "open"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        0
+      ],
+      "id": "859c6fbd-5d61-4600-89e4-cba500b2916f",
+      "name": "Get Open Issues1",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "githubApi": {
+          "id": "PLpjRoMkjdPTa7Rt",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        192
+      ],
+      "id": "fcb48548-bd60-496d-b373-eb1319347e20",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "http://host.docker.internal:8000/health",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        0
+      ],
+      "id": "99e586f3-ff84-4415-860d-4b164ea7a4e3",
+      "name": "Check Runner Health"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0119e2dc-0fe4-481e-9cec-5e2c59dee655",
+              "leftValue": "={{ $json.status === \"ok\" && $json.busy === false }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        464,
+        0
+      ],
+      "id": "2e956e83-6b71-4f64-9520-fb8c9b5879c6",
+      "name": "Filter Runner Available"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1104,
+        0
+      ],
+      "id": "843123a5-8bed-4bfd-b719-0ce5d4eb76cc",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/start",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  issue_number: Number($json.number),\n  specification: String($json.body).split(\"\\n\\n## Agent Clarification\\n\\n\")[0],\n  feedback: String($json.body)\n    .split(\"\\n\\n## Agent Clarification\\n\\n\")\n    .slice(1)\n    .join(\"\\n\\n## Agent Clarification\\n\\n\")\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1568,
+        0
+      ],
+      "id": "e3872c35-e434-4655-bdf6-6c5a8554e794",
+      "name": "Start Coding Agent",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "wJ6lv2ctBKwM3HI9",
+          "name": "Factory Runner"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('Set Building').item.json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "=json",
+        "bodyParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "jsonBody": "={{ {\n  labels: [\n    ...$('Set Building').item.json.labels\n      .map(label => label.name)\n      .filter(name => name !== \"Building\"),\n    \"Stuck\"\n  ]\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1840,
+        144
+      ],
+      "id": "480942c8-816a-4f11-b1b5-1c99014e9f9d",
+      "name": "Set Stuck",
+      "credentials": {
+        "githubApi": {
+          "id": "PLpjRoMkjdPTa7Rt",
+          "name": "GitHub account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Check Runner Health",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Approved": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Open Issues1": {
+      "main": [
+        [
+          {
+            "node": "Filter Approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Check Runner Health",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Runner Health": {
+      "main": [
+        [
+          {
+            "node": "Filter Runner Available",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Runner Available": {
+      "main": [
+        [
+          {
+            "node": "Get Open Issues1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Set Building",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Building": {
+      "main": [
+        [
+          {
+            "node": "Start Coding Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start Coding Agent": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Set Stuck",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "1d6c593f-e96b-4985-b953-14ddc8942cc9",
+  "meta": {
+    "instanceId": "9c8bdc9cddcd85be221f216125b0ca2feea2fe74dd58399eb86cb8be6e634480"
+  },
+  "nodeGroups": [],
+  "id": "Tv3QtC8gvnvRpexd",
+  "tags": []
+}
