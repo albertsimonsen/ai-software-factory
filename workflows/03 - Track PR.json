@@ -1,0 +1,608 @@
+{
+  "name": "03 - Track PR",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "45da0c1f-ed79-4297-ad98-f873edf225c0",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "\thttps://api.github.com/repos/albertsimonsen/ai-software-factory/pulls",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "state",
+              "value": "all"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        128
+      ],
+      "id": "42a775dc-3d9d-4535-84b1-e0a346adb788",
+      "name": "Get Pull Requests",
+      "credentials": {
+        "githubApi": {
+          "id": "PLpjRoMkjdPTa7Rt",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4b59f6b7-5b10-41b3-a225-1c374296db72",
+              "leftValue": "={{ $json.state === \"open\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "f544b046-7a2d-4a36-8dac-ab1d1278ebfa",
+              "leftValue": "={{ /^issue-\\d+$/.test($json.head.ref) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "733aae7f-a571-47f9-9af3-9e85479d192f",
+              "leftValue": "={{ $json.user.login === \"albertsimonsen\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        -96
+      ],
+      "id": "cf216246-6ce6-44ee-b909-b879518b1730",
+      "name": "Filter Open PRs"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0493b6dd-f5a6-4f14-a769-f2ecc1b3e3a5",
+              "leftValue": "={{ !!$json.merged_at }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "230ed50c-5868-434a-b4a9-15bd6c552b3a",
+              "leftValue": "={{ /^issue-\\d+$/.test($json.head.ref) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "5557105c-769c-4097-861e-e605317a2749",
+              "leftValue": "={{ $json.user.login === \"albertsimonsen\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        96
+      ],
+      "id": "31631dfd-6b4f-4f77-9b64-bb134ab4277b",
+      "name": "Filter Merged PRs"
+    },
+    {
+      "parameters": {
+        "url": "={{ \"https://api.github.com/repos/albertsimonsen/ai-software-factory/issues/\" + $json.head.ref.split(\"-\")[1] }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        -128
+      ],
+      "id": "2db88711-2f66-43ef-82a3-a21960469a9f",
+      "name": "Get Building Issue",
+      "credentials": {
+        "githubApi": {
+          "id": "PLpjRoMkjdPTa7Rt",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=\t{{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  labels: [\n    ...$json.labels\n      .map(label => label.name)\n      .filter(name => name !== \"Building\"),\n    \"Your QA\"\n  ]\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        -128
+      ],
+      "id": "2c749de4-9f06-47b7-bad1-d309039c48ba",
+      "name": "Set Your QA",
+      "credentials": {
+        "githubApi": {
+          "id": "PLpjRoMkjdPTa7Rt",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ \"https://api.github.com/repos/albertsimonsen/ai-software-factory/issues/\" + $json.head.ref.split(\"-\")[1] }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        128
+      ],
+      "id": "b36ecd0b-6f60-4fb4-82ec-a986e309a0fc",
+      "name": "Get QA Issue",
+      "credentials": {
+        "githubApi": {
+          "id": "PLpjRoMkjdPTa7Rt",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "fc18cf92-acbf-4728-87d0-a66614792f2e",
+              "leftValue": "={{ $json.labels.some(label => label.name === \"Building\") && !$json.pull_request && $json.user.login === \"albertsimonsen\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        928,
+        -128
+      ],
+      "id": "aab1e695-bb1f-478a-b23f-5f3d7f4f930a",
+      "name": "Filter Building"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "fc18cf92-acbf-4728-87d0-a66614792f2e",
+              "leftValue": "={{ $json.labels.some(label => label.name === \"Your QA\") && !$json.pull_request && $json.user.login === \"albertsimonsen\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        928,
+        128
+      ],
+      "id": "4d9c2e2b-8ee1-460f-a1d5-194482a21637",
+      "name": "Filter Your QA"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=\t{{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  labels: [\n    ...$json.labels\n      .map(label => label.name)\n      .filter(name => name !== \"Your QA\"),\n    \"Done\"\n  ],\n  state: \"closed\"\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        128
+      ],
+      "id": "c50f6cb2-aa7e-4198-9596-cd206735c244",
+      "name": "Set Done",
+      "credentials": {
+        "githubApi": {
+          "id": "PLpjRoMkjdPTa7Rt",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        192
+      ],
+      "id": "9ff24674-db50-4b1f-9be6-aa65616d7686",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/albertsimonsen/ai-software-factory/issues",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "state",
+              "value": "closed"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        -128
+      ],
+      "id": "361decc1-85b3-470e-82bc-f611b6521cc7",
+      "name": "Get Closed Issues",
+      "credentials": {
+        "githubApi": {
+          "id": "PLpjRoMkjdPTa7Rt",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "353e175a-fc7a-4fa9-8edf-74f54e19a444",
+              "leftValue": "={{ !$json.pull_request }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "5cde72ec-be76-4a26-9b29-70b490aab821",
+              "leftValue": "={{ $json.user.login === \"albertsimonsen\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "b12b9686-e5bf-4354-9ff4-9ed72202a5fa",
+              "leftValue": "={{ !$json.labels.some(label => label.name === \"Done\") }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        -368
+      ],
+      "id": "c11b46a3-0f3a-483a-9796-22c8acc64b40",
+      "name": "Filter Closed Issues"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  labels: [\n    ...$json.labels.map(label => label.name).filter(name =>\n      ![\n        \"Ideas\",\n        \"Refining\",\n        \"Ready for approval\",\n        \"Approved\",\n        \"Building\",\n        \"Waiting for you\",\n        \"Your QA\",\n        \"Stuck\",\n        \"Done\"\n      ].includes(name)\n    ),\n    \"Done\"\n  ]\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        -368
+      ],
+      "id": "665e1f0e-574d-4e2e-9407-c95410c8df81",
+      "name": "Set Closed Issue Done",
+      "credentials": {
+        "githubApi": {
+          "id": "PLpjRoMkjdPTa7Rt",
+          "name": "GitHub account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get Pull Requests",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Closed Issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Pull Requests": {
+      "main": [
+        [
+          {
+            "node": "Filter Open PRs",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Filter Merged PRs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Open PRs": {
+      "main": [
+        [
+          {
+            "node": "Get Building Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Building Issue": {
+      "main": [
+        [
+          {
+            "node": "Filter Building",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Building": {
+      "main": [
+        [
+          {
+            "node": "Set Your QA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Merged PRs": {
+      "main": [
+        [
+          {
+            "node": "Get QA Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get QA Issue": {
+      "main": [
+        [
+          {
+            "node": "Filter Your QA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Your QA": {
+      "main": [
+        [
+          {
+            "node": "Set Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Pull Requests",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Closed Issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Closed Issues": {
+      "main": [
+        [
+          {
+            "node": "Filter Closed Issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Closed Issues": {
+      "main": [
+        [
+          {
+            "node": "Set Closed Issue Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "b2d19fd5-992e-4f1f-b9ea-96f4422118ef",
+  "meta": {
+    "instanceId": "9c8bdc9cddcd85be221f216125b0ca2feea2fe74dd58399eb86cb8be6e634480"
+  },
+  "nodeGroups": [],
+  "id": "lVPtYJ96Tt3O0nM6",
+  "tags": []
+}

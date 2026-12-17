@@ -1,0 +1,857 @@
+{
+  "name": "04 - Collect Results",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e16e00ae-e5c9-4146-9422-b688f5fb2bb6",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "http://host.docker.internal:8000/results",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "8457c089-dadc-4a03-9b68-b40987ecca9d",
+      "name": "Get Runner Results",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "wJ6lv2ctBKwM3HI9",
+          "name": "Factory Runner"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "DONE",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "de4d8f91-69b9-45be-afaf-546cb8cb2905"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "DONE"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "147b8a9b-197c-4f9a-b7ab-ba1b5848cf22",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "QUESTION",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "QUESTION"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "8e3baf4f-b0d7-47de-88e9-43661fefe217",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "STUCK",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "STUCK"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        432,
+        -16
+      ],
+      "id": "1e2c3353-df80-43d7-874d-89289600a200",
+      "name": "Route Agent Result"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/repos/albertsimonsen/ai-software-factory/pulls",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  title: \"Implement issue #\" +\n    $('Route Agent Result').item.json.issue_number,\n\n  head: $('Route Agent Result').item.json.branch,\n\n  base: \"main\",\n\n  body:\n    \"## Implementation Summary\\n\\n\" +\n    $('Route Agent Result').item.json.summary +\n    \"\\n\\n## Test Results\\n\\n\" +\n    $('Route Agent Result').item.json.test_results +\n    \"\\n\\n## Related Issue\\n\\n\" +\n    \"Implements #\" +\n    $('Route Agent Result').item.json.issue_number\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1392,
+        -192
+      ],
+      "id": "c9a0a129-e165-4242-bd42-58dd99134617",
+      "name": "Create Pull Request",
+      "credentials": {
+        "githubApi": {
+          "id": "PLpjRoMkjdPTa7Rt",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ \"http://host.docker.internal:8000/results/\" +\n   $('Route Agent Result').item.json.run_id +\n   \"/ack\" }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1632,
+        -400
+      ],
+      "id": "1acca25d-b55a-4359-bc9b-1895776558d4",
+      "name": "Acknowledge DONE",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "wJ6lv2ctBKwM3HI9",
+          "name": "Factory Runner"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ \"https://api.github.com/repos/albertsimonsen/ai-software-factory/issues/\" + $('Route Agent Result').item.json.issue_number + \"/comments\" }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  body:\n    \"## Coding Agent Question\\n\\n\" +\n    $('Route Agent Result').item.json.question +\n    \"\\n\\nPlease reply to this question to resume development.\" +\n    \"\\n\\n<!-- factory_agent_question:\" +\n    $('Route Agent Result').item.json.run_id +\n    \" -->\"\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1248,
+        144
+      ],
+      "id": "27d11266-60cf-45bb-aea9-5066b174165c",
+      "name": "Post Agent Question",
+      "credentials": {
+        "githubApi": {
+          "id": "PLpjRoMkjdPTa7Rt",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ \"https://api.github.com/repos/albertsimonsen/ai-software-factory/issues/\" + $('Route Agent Result').item.json.issue_number }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1504,
+        32
+      ],
+      "id": "b4769c33-11ef-4c81-a779-ce7db12a33ad",
+      "name": "Get Waiting Issue",
+      "credentials": {
+        "githubApi": {
+          "id": "PLpjRoMkjdPTa7Rt",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=\t{{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  labels: [\n    ...$json.labels\n      .map(label => label.name)\n      .filter(name => ![\"Building\", \"Stuck\", \"Waiting for you\"].includes(name)),\n    \"Waiting for you\"\n  ]\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1728,
+        32
+      ],
+      "id": "60dff3de-9415-43f4-bd42-541ef37978df",
+      "name": "Set Waiting for You",
+      "credentials": {
+        "githubApi": {
+          "id": "PLpjRoMkjdPTa7Rt",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ \"https://api.github.com/repos/albertsimonsen/ai-software-factory/issues/\" + $('Route Agent Result').item.json.issue_number }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1424,
+        416
+      ],
+      "id": "1aa2e8b4-868b-448b-a654-ed870a04a866",
+      "name": "Get Stuck Issue",
+      "credentials": {
+        "githubApi": {
+          "id": "PLpjRoMkjdPTa7Rt",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ \"https://api.github.com/repos/albertsimonsen/ai-software-factory/issues/\" + $('Route Agent Result').item.json.issue_number + \"/comments\" }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "=json",
+        "bodyParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "jsonBody": "={{ {\n  body:\n    \"## Coding Agent Stuck\\n\\n\" +\n    \"### Summary\\n\" +\n    ($('Route Agent Result').item.json.summary || \"No summary available.\") +\n    \"\\n\\n### Error\\n\" +\n    ($('Route Agent Result').item.json.error || \"No additional error information.\") +\n    \"\\n\\n### Test Results\\n\" +\n    ($('Route Agent Result').item.json.test_results || \"No test results available.\") +\n    \"\\n\\nHuman intervention is required.\" +\n    \"\\n\\n<!-- factory_agent_error:\" +\n    $('Route Agent Result').item.json.run_id +\n    \" -->\"\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1184,
+        544
+      ],
+      "id": "b2b26d7d-163c-41f9-8cdb-f971992aada7",
+      "name": "Post Agent Error",
+      "credentials": {
+        "githubApi": {
+          "id": "PLpjRoMkjdPTa7Rt",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=\t{{ $json.url }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  labels: [\n    ...$json.labels\n      .map(label => label.name)\n      .filter(name => ![\"Building\", \"Stuck\"].includes(name)),\n    \"Stuck\"\n  ]\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1664,
+        416
+      ],
+      "id": "be0f569e-3a06-438b-a9b2-7d0ffe0f6bfd",
+      "name": "Set Issue Stuck",
+      "credentials": {
+        "githubApi": {
+          "id": "PLpjRoMkjdPTa7Rt",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ \"http://host.docker.internal:8000/results/\" +\n   $('Route Agent Result').item.json.run_id +\n   \"/ack\" }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1888,
+        416
+      ],
+      "id": "19789812-a817-4530-9b47-d8c0ff5bbbdb",
+      "name": "Acknowledge STUCK",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "wJ6lv2ctBKwM3HI9",
+          "name": "Factory Runner"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ \"http://host.docker.internal:8000/results/\" +\n   $('Route Agent Result').item.json.run_id +\n   \"/ack\" }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1952,
+        32
+      ],
+      "id": "ed8f0948-e1c2-4091-b0fb-57403668967d",
+      "name": "Acknowledge QUESTION",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "wJ6lv2ctBKwM3HI9",
+          "name": "Factory Runner"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/albertsimonsen/ai-software-factory/pulls",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "state",
+              "value": "all"
+            },
+            {
+              "name": "head",
+              "value": "={{ \"albertsimonsen:\" + $json.branch }}"
+            },
+            {
+              "name": "base",
+              "value": "main"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        704,
+        -208
+      ],
+      "id": "e1562450-feba-48c9-85e3-11da1ea83b8e",
+      "name": "Check Existing PR",
+      "credentials": {
+        "githubApi": {
+          "id": "PLpjRoMkjdPTa7Rt",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "30c7317a-1893-4fe4-80ea-051802015ab6",
+              "leftValue": "={{ $json.body.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1120,
+        -384
+      ],
+      "id": "9dc6dab5-4adb-4a34-a31f-50f2b99da8f0",
+      "name": "PR Already Exists"
+    },
+    {
+      "parameters": {
+        "url": "={{ \"https://api.github.com/repos/albertsimonsen/ai-software-factory/issues/\" + $json.issue_number + \"/comments\" }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        736,
+        16
+      ],
+      "id": "62f01794-d51d-4499-88bd-1dd43b6a24e0",
+      "name": "Check Existing Question",
+      "credentials": {
+        "githubApi": {
+          "id": "PLpjRoMkjdPTa7Rt",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ba1e1043-648d-44bb-baa6-52610db18c65",
+              "leftValue": "={{ $json.body.some(comment =>\n  comment.user.login === \"albertsimonsen\" &&\n  comment.body.includes(\n    \"<!-- factory_agent_question:\" +\n    $('Route Agent Result').item.json.run_id +\n    \" -->\"\n  )\n) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        992,
+        16
+      ],
+      "id": "b3ec5a54-f7ce-466c-9c17-1417308f5036",
+      "name": "Question Already Exists"
+    },
+    {
+      "parameters": {
+        "url": "={{ \"https://api.github.com/repos/albertsimonsen/ai-software-factory/issues/\" + $json.issue_number + \"/comments\" }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        224
+      ],
+      "id": "6bfd6413-872c-4833-932b-5625c078d8bf",
+      "name": "Check Existing Error",
+      "credentials": {
+        "githubApi": {
+          "id": "PLpjRoMkjdPTa7Rt",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ba1e1043-648d-44bb-baa6-52610db18c65",
+              "leftValue": "={{ $json.body.some(comment =>\n  comment.user.login === \"albertsimonsen\" &&\n  comment.body.includes(\n    \"<!-- factory_agent_error:\" +\n    $('Route Agent Result').item.json.run_id +\n    \" -->\"\n  )\n) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        944,
+        384
+      ],
+      "id": "c77f058f-d3e8-44ca-9452-0dfdd4923c78",
+      "name": "Error Already Exists1"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        272
+      ],
+      "id": "ea86f021-4089-4f91-ba12-0577f2c0cd61",
+      "name": "Schedule Trigger"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get Runner Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Runner Results": {
+      "main": [
+        [
+          {
+            "node": "Route Agent Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Pull Request": {
+      "main": [
+        [
+          {
+            "node": "Acknowledge DONE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Agent Result": {
+      "main": [
+        [
+          {
+            "node": "Check Existing PR",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check Existing Question",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check Existing Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Agent Question": {
+      "main": [
+        [
+          {
+            "node": "Get Waiting Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Waiting Issue": {
+      "main": [
+        [
+          {
+            "node": "Set Waiting for You",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Waiting for You": {
+      "main": [
+        [
+          {
+            "node": "Acknowledge QUESTION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Agent Error": {
+      "main": [
+        [
+          {
+            "node": "Get Stuck Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Stuck Issue": {
+      "main": [
+        [
+          {
+            "node": "Set Issue Stuck",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Issue Stuck": {
+      "main": [
+        [
+          {
+            "node": "Acknowledge STUCK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Existing PR": {
+      "main": [
+        [
+          {
+            "node": "PR Already Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PR Already Exists": {
+      "main": [
+        [
+          {
+            "node": "Acknowledge DONE",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Pull Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Existing Question": {
+      "main": [
+        [
+          {
+            "node": "Question Already Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Question Already Exists": {
+      "main": [
+        [
+          {
+            "node": "Get Waiting Issue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Post Agent Question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Existing Error": {
+      "main": [
+        [
+          {
+            "node": "Error Already Exists1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Already Exists1": {
+      "main": [
+        [
+          {
+            "node": "Get Stuck Issue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Post Agent Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Runner Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "b4532cb5-3e69-4add-9c62-c9fda281fd15",
+  "meta": {
+    "instanceId": "9c8bdc9cddcd85be221f216125b0ca2feea2fe74dd58399eb86cb8be6e634480"
+  },
+  "nodeGroups": [],
+  "id": "WXKyx5NMe9YFKW6t",
+  "tags": []
+}
