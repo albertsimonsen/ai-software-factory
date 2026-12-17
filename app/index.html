@@ -35,7 +35,19 @@
         const text = document.createElement("span");
         text.textContent = task;
         label.append(checkbox, text);
-        item.append(label);
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.textContent = "Delete";
+        deleteButton.addEventListener("click", () => {
+          item.remove();
+          if (!list.childElementCount) {
+            list.hidden = true;
+            emptyState.hidden = false;
+          }
+        });
+        const row = document.createElement("div");
+        row.append(label, deleteButton);
+        item.append(row);
         list.append(item);
         emptyState.hidden = true;
         list.hidden = false;
