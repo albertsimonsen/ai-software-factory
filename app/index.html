@@ -24,22 +24,51 @@
       const list = document.querySelector("section ul");
       const emptyState = document.querySelector("section p");
 
-      document.querySelector(".entry button").addEventListener("click", () => {
-        const task = input.value.trim();
-        if (!task) return;
+      const storageKey = "todo.tasks";
 
+      function loadTasks() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey));
+          if (Array.isArray(saved)) {
+            return saved.filter(task => task && typeof task.text === "string" &&
+              task.text.trim() && typeof task.completed === "boolean");
+          }
+        } catch {
+          // Storage may be unavailable or contain invalid JSON.
+        }
+        return [];
+      }
+
+      const tasks = loadTasks();
+
+      function saveTasks() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(tasks));
+        } catch {
+          // Keep the list usable in memory if storage is blocked or full.
+        }
+      }
+
+      function renderTask(task) {
         const item = document.createElement("li");
         const label = document.createElement("label");
         const checkbox = document.createElement("input");
         checkbox.type = "checkbox";
+        checkbox.checked = task.completed;
+        checkbox.addEventListener("change", () => {
+          task.completed = checkbox.checked;
+          saveTasks();
+        });
         const text = document.createElement("span");
-        text.textContent = task;
+        text.textContent = task.text;
         label.append(checkbox, text);
         const deleteButton = document.createElement("button");
         deleteButton.type = "button";
         deleteButton.textContent = "Delete";
         deleteButton.addEventListener("click", () => {
           item.remove();
+          tasks.splice(tasks.indexOf(task), 1);
+          saveTasks();
           if (!list.childElementCount) {
             list.hidden = true;
             emptyState.hidden = false;
@@ -51,6 +80,18 @@
         list.append(item);
         emptyState.hidden = true;
         list.hidden = false;
+      }
+
+      tasks.forEach(renderTask);
+
+      document.querySelector(".entry button").addEventListener("click", () => {
+        const text = input.value.trim();
+        if (!text) return;
+
+        const task = { text, completed: false };
+        tasks.push(task);
+        renderTask(task);
+        saveTasks();
         input.value = "";
       });
     </script>
